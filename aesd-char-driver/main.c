@@ -129,10 +129,6 @@ static ssize_t aesd_write(struct file *filp, const char __user *buf, size_t coun
     }
     PDEBUG("<%s:%d> copied from userspace: %s", __FUNCTION__, __LINE__, buffer);
     PDEBUG("Debug point 1\n");
-    
-    entry.buffptr = buffer;
-    entry.size = count;
-    retval = count;
 
     // down_write_trylock returns 1 if success;
     if (down_write_trylock(&dev->sem) != 1)
@@ -164,6 +160,26 @@ static ssize_t aesd_write(struct file *filp, const char __user *buf, size_t coun
             dev->temp_char_buffer = concat_buffer;
         }
     } else {
+        if (dev->temp_char_buffer != NULL) {
+            // Concatenate temp buffer with current buffer
+            size_t malloc_size = count + strlen(dev->temp_char_buffer) + 1;
+            char* concat_buffer = kmalloc(malloc_size, GFP_KERNEL);
+            strcpy(concat_buffer, dev->temp_char_buffer);
+            strcat(concat_buffer, buffer);
+
+            // Free existing bufer 
+            kfree(buffer);
+            kfree(dev->temp_char_buffer);
+            entry.buffptr = concat_buffer;
+            entry.size = strlen(concat_buffer);
+            retval = entry.size;
+            dev->temp_char_buffer = NULL;
+        } else {
+            entry.buffptr = buffer;
+            entry.size = count;
+            retval = count;
+        }
+
         // Add to the circular buffer
         entry_output = aesd_circular_buffer_add_entry(aesd_buffer, entry);
         PDEBUG("<%s:%d> added\n", __FUNCTION__, __LINE__);
