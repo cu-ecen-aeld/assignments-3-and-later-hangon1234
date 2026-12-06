@@ -114,7 +114,8 @@ static ssize_t aesd_write(struct file *filp, const char __user *buf, size_t coun
     struct aesd_buffer_entry entry;
     struct aesd_buffer_entry entry_output;
 
-    buffer = kmalloc(count, GFP_KERNEL);
+    buffer = kmalloc(count + 1, GFP_KERNEL);
+    buffer[count] = '\0'; // Null terminate the buffer to make it a string
 
     if (buffer == NULL) {
         PDEBUG("<%s:%d> Failed to allocate buffer, size: %lu", __FUNCTION__, __LINE__, count);
@@ -146,9 +147,9 @@ static ssize_t aesd_write(struct file *filp, const char __user *buf, size_t coun
             dev->temp_char_buffer = buffer;
         }
         else {
-            // Alloc 1 more to store terminating null '\0'
-            size_t malloc_size = count + strlen(dev->temp_char_buffer) + 1;
-            char* concat_buffer = kmalloc(malloc_size, GFP_KERNEL);
+            size_t malloc_size = count + strlen(dev->temp_char_buffer);
+            char* concat_buffer = kmalloc(malloc_size + 1, GFP_KERNEL);
+            concat_buffer[malloc_size] = '\0'; // Null terminate the buffer to make it a string
             strcpy(concat_buffer, dev->temp_char_buffer);
             strcat(concat_buffer, buffer);
 
@@ -162,8 +163,9 @@ static ssize_t aesd_write(struct file *filp, const char __user *buf, size_t coun
     } else {
         if (dev->temp_char_buffer != NULL) {
             // Concatenate temp buffer with current buffer
-            size_t malloc_size = count + strlen(dev->temp_char_buffer) + 1;
-            char* concat_buffer = kmalloc(malloc_size, GFP_KERNEL);
+            size_t malloc_size = count + strlen(dev->temp_char_buffer);
+            char* concat_buffer = kmalloc(malloc_size + 1, GFP_KERNEL);
+            concat_buffer[malloc_size] = '\0'; // Null terminate the buffer to make it a string
             strcpy(concat_buffer, dev->temp_char_buffer);
             strcat(concat_buffer, buffer);
 
